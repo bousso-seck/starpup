@@ -19,7 +19,7 @@ public class BossArena : MonoBehaviour
     [Header("The boss")]
     public GymTeacherBoss boss;           // drag the gym teacher here
     public AudioClip bossMusic;           // optional: your track. Empty = Resources/Music/BossTheme, else the placeholder loop.
-    public GameObject levelGoal;          // optional: drag the Level Goal here. It stays switched off until the boss is beaten.
+    public GameObject levelGoal;          // optional: drag the Level Goal here. If empty, finds it in the scene.
 
     [Header("Shape (this object sits where the gate lands, on top of the ground)")]
     public float arenaWidth = 22f;        // from the gate to the right wall
@@ -63,6 +63,12 @@ public class BossArena : MonoBehaviour
             Debug.LogError("BossArena needs a Pupcat and a GymTeacherBoss in the scene. Drag the boss into the Boss slot.", this);
             enabled = false;
             return;
+        }
+
+        if (levelGoal == null)
+        {
+            LevelGoal goal = FindFirstObjectByType<LevelGoal>();
+            if (goal != null) levelGoal = goal.gameObject;
         }
 
         // The goal can't be reached until the boss is beaten, so the fight can't be skipped.

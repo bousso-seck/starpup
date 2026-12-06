@@ -44,29 +44,40 @@ public class PupcatHealth : MonoBehaviour
         // Blink while shaking off a hit.
         if (sprite != null && !IsDefeated)
         {
-            bool hurt = Time.time < hurtEndTime;
-            sprite.enabled = !hurt || ((int)(Time.time * 25f) % 2 == 0);
+            bool hurt = Time.unscaledTime < hurtEndTime;
+            sprite.enabled = !hurt || ((int)(Time.unscaledTime * 25f) % 2 == 0);
         }
     }
 
     // Called by enemies. pushDirection is 1 to shove right, -1 to shove left.
     public void TakeDamage(int amount, float pushDirection)
     {
-        ApplyDamage(amount, pushDirection, 0f);
+        ApplyDamage(amount, pushDirection);
     }
 
-    // Returns false if the pupcat is defeated, invulnerable, or the damage is invalid.
+    // The flash applies on a hit even if damage is zero or currently blocked.
     public bool TakeDamageAndBlind(int amount, float pushDirection, float blindDuration)
     {
-        return ApplyDamage(amount, pushDirection, blindDuration);
+        ApplyBlind(blindDuration);
+        return ApplyDamage(amount, pushDirection);
     }
 
-    bool ApplyDamage(int amount, float pushDirection, float blindDuration)
+    void ApplyBlind(float blindDuration)
+    {
+        if (IsDefeated || blindDuration <= 0f) return;
+
+        blindEndTime = Mathf.Max(blindEndTime, Time.unscaledTime + blindDuration);
+        blindFlashStartTime = Time.unscaledTime;
+        blindFlashEndTime = Time.unscaledTime + Mathf.Min(0.25f, blindDuration);
+        GameFeel.Play(GameFeel.Sound.Ringing);
+    }
+
+    bool ApplyDamage(int amount, float pushDirection)
     {
         if (IsDefeated || amount <= 0) return false;
-        if (Time.time < hurtEndTime) return false; // still shaking off the last hit
+        if (Time.unscaledTime < hurtEndTime) return false; // still shaking off the last hit
 
-        hurtEndTime = Time.time + hurtInvincibility;
+        hurtEndTime = Time.unscaledTime + hurtInvincibility;
 
         int remaining = amount;
         int absorbed = Mathf.Min(BonusPoints, remaining); // golden hearts soak damage first
@@ -81,13 +92,6 @@ public class PupcatHealth : MonoBehaviour
         Debug.Log("Pupcat took " + amount + " damage. Hearts: " + Points / 2f + " + bonus " + BonusPoints / 2f);
 
         if (Points <= 0) Defeat();
-        if (blindDuration > 0f)
-        {
-            blindEndTime = Mathf.Max(blindEndTime, Time.time + blindDuration);
-            blindFlashStartTime = Time.time;
-            blindFlashEndTime = Time.time + Mathf.Min(0.25f, blindDuration);
-            GameFeel.Play(GameFeel.Sound.Ringing);
-        }
         return true;
     }
 
@@ -129,11 +133,11 @@ public class PupcatHealth : MonoBehaviour
     // Draws the hearts in the top-left corner with simple boxes.
     void OnGUI()
     {
-        if (Time.time < blindEndTime)
+        if (Time.unscaledTime < blindEndTime)
         {
-            float flashProgress = Mathf.Clamp01((Time.time - blindFlashStartTime) /
+            float flashProgress = Mathf.Clamp01((Time.unscaledTime - blindFlashStartTime) /
                 Mathf.Max(0.01f, blindFlashEndTime - blindFlashStartTime));
-            float alpha = Time.time < blindFlashEndTime ? Mathf.Lerp(1f, 0.9f, flashProgress) : 0.9f;
+            float alpha = Time.unscaledTime < blindFlashEndTime ? Mathf.Lerp(1f, 0.9f, flashProgress) : 0.9f;
             GUI.color = new Color(1f, 1f, 1f, alpha);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;

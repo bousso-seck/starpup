@@ -26,11 +26,13 @@ public class PupcatController : MonoBehaviour
     public bool IsInvincible { get { return IsDodging; } }
     public bool IsCrouching { get; private set; }
     public bool IsGrounded { get { return isGrounded; } }
-    public bool IsKnockedBack { get { return Time.time < knockbackEndTime; } }
+    public bool IsKnockedBack { get { return Time.unscaledTime < knockbackEndTime; } }
     public bool IsStuckInWetConcrete { get; private set; }
     public int FacingDirection { get; private set; } = 1; // 1 = right, -1 = left
 
     private Rigidbody2D rb;
+    private float baseGravityScale;
+    private float appliedTimeScale = 1f;
     private SpriteRenderer sprite;
     private Color normalColor;
     private bool isGrounded;
@@ -53,6 +55,7 @@ public class PupcatController : MonoBehaviour
     {
         body = GetComponent<Collider2D>();
         rb = GetComponent<Rigidbody2D>();
+        if (rb != null) baseGravityScale = rb.gravityScale;
         sprite = GetComponent<SpriteRenderer>();
         parry = GetComponent<PupcatParry>();
         standingScale = transform.localScale;
@@ -61,6 +64,10 @@ public class PupcatController : MonoBehaviour
 
     void Update()
     {
+        float playerTime = Time.unscaledTime;
+        float playerDeltaTime = Time.unscaledDeltaTime;
+        ApplyTempoCompensation();
+
         // -1 = left (A or left arrow), 0 = nothing, 1 = right (D or right arrow)
         float horizontal = GameInput.Move;
 
@@ -89,8 +96,8 @@ public class PupcatController : MonoBehaviour
         // While being knocked back, let the shove play out. Steering is locked for a moment.
         // A light shove (strike lunge, parry stagger) never traps you: roll or jump and you are free at once.
         // Getting hurt still locks steering for its short moment.
-        if (Time.time < knockbackEndTime && lockIsLightShove && (GameInput.DodgePressed || GameInput.JumpPressed)) knockbackEndTime = 0f;
-        if (Time.time < knockbackEndTime) return;
+        if (playerTime < knockbackEndTime && lockIsLightShove && (GameInput.DodgePressed || GameInput.JumpPressed)) knockbackEndTime = 0f;
+        if (playerTime < knockbackEndTime) return;
 
         // While rolling, the roll takes over. Steering and jumping are locked.
         if (IsDodging)
@@ -104,16 +111,17 @@ public class PupcatController : MonoBehaviour
             }
 
             // An air dash flies straight sideways. A ground roll keeps its up/down speed.
-            rb.linearVelocity = new Vector2(FacingDirection * dodgeSpeed, dashInAir ? 0f : rb.linearVelocity.y);
+            float scale = Mathf.Max(0.01f, GameFeel.CurrentTimeScale);
+            rb.linearVelocity = new Vector2(FacingDirection * dodgeSpeed / scale, dashInAir ? 0f : rb.linearVelocity.y);
 
             // Smaller puffs of the dash dust left behind while rolling.
-            if (Time.time >= nextTrail)
+            if (playerTime >= nextTrail)
             {
-                nextTrail = Time.time + 0.1f;
+                nextTrail = playerTime + 0.1f;
                 DashEffect.Play(dashInAir ? transform.position + Vector3.down * 0.4f : Feet(), -FacingDirection, dashInAir ? 0.8f : 0.9f, 0.6f);
             }
 
-            if (Time.time >= dodgeEndTime)
+            if (playerTime >= dodgeEndTime)
             {
                 CancelDodge();
             }
@@ -132,9 +140,9 @@ public class PupcatController : MonoBehaviour
         float targetVelocity = horizontal * speed;
         float newVelocity = IsOnSlickLeaves
             ? Mathf.MoveTowards(rb.linearVelocity.x, targetVelocity,
-                slickLeavesAcceleration * Time.deltaTime)
+                slickLeavesAcceleration * playerDeltaTime)
             : targetVelocity;
-        rb.linearVelocity = new Vector2(newVelocity, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(newVelocity / Mathf.Max(0.01f, GameFeel.CurrentTimeScale), rb.linearVelocity.y);
 
         // Jump only when Space is pressed AND we're standing on something. Jumping stands you up.
         if (GameInput.JumpPressed && isGrounded)
@@ -144,16 +152,33 @@ public class PupcatController : MonoBehaviour
 
         // Start a roll with Left Shift (or Circle on a PS4 controller). In the air it is a dash,
         // once per jump.
-        if (GameInput.DodgePressed && Time.time >= nextDodgeTime && (isGrounded || !airDashUsed))
+        if (GameInput.DodgePressed && playerTime >= nextDodgeTime && (isGrounded || !airDashUsed))
         {
             StartDodge();
         }
     }
+
+    void ApplyTempoCompensation()
+    {
+        if (rb == null) return;
+
+        float scale = GameFeel.CurrentTimeScale;
+        if (scale <= 0f) return;
+
+        if (!Mathf.Approximately(scale, appliedTimeScale))
+        {
+            rb.linearVelocity *= appliedTimeScale / scale;
+            appliedTimeScale = scale;
+        }
+
+        rb.gravityScale = baseGravityScale / (scale * scale);
+    }
+
         void Jump()
     {
         if (IsCrouching) SetCrouch(false);
         crouchLocked = true;
-        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+        rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce / Mathf.Max(0.01f, GameFeel.CurrentTimeScale));
         GameFeel.Play(GameFeel.Sound.Jump);
         GameFeel.Dust(Feet(), 3, 0f);
     }
@@ -196,7 +221,7 @@ public class PupcatController : MonoBehaviour
         crouchLocked = true;
 
         if (concrete != null) concrete.PlayerEscaped(this);
-        rb.linearVelocity = new Vector2(0f, jumpForce);
+        rb.linearVelocity = new Vector2(0f, jumpForce / Mathf.Max(0.01f, GameFeel.CurrentTimeScale));
         GameFeel.Play(GameFeel.Sound.Jump);
         GameFeel.Dust(Feet(), 3, 0f);
     }
@@ -210,8 +235,8 @@ public class PupcatController : MonoBehaviour
         if (dashInAir) airDashUsed = true;
 
         IsDodging = true;
-        dodgeEndTime = Time.time + dodgeDuration;
-        nextDodgeTime = Time.time + dodgeDuration + dodgeCooldown;
+        dodgeEndTime = Time.unscaledTime + dodgeDuration;
+        nextDodgeTime = Time.unscaledTime + dodgeDuration + dodgeCooldown;
 
         GameFeel.Play(dashInAir ? GameFeel.Sound.Dash : GameFeel.Sound.Roll);
         // The dash dust sprite. (If the sprite sheet is missing, the old dust particles are used.)
@@ -250,18 +275,18 @@ public class PupcatController : MonoBehaviour
     {
         if (IsDodging) CancelDodge();
         if (IsCrouching) SetCrouch(false);
-        knockbackEndTime = Time.time + duration;
+        knockbackEndTime = Time.unscaledTime + duration;
         lockIsLightShove = false;
-        rb.linearVelocity = velocity;
+        rb.linearVelocity = velocity / Mathf.Max(0.01f, GameFeel.CurrentTimeScale);
     }
 
     // A sideways shove that keeps the current up/down speed. Used for strike lunges and parry staggers.
     // xVelocity is in world direction (positive = right).
     public void Shove(float xVelocity, float duration)
     {
-        knockbackEndTime = Time.time + duration;
+        knockbackEndTime = Time.unscaledTime + duration;
         lockIsLightShove = true;
-        rb.linearVelocity = new Vector2(xVelocity, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(xVelocity / Mathf.Max(0.01f, GameFeel.CurrentTimeScale), rb.linearVelocity.y);
     }
 
     // Called by Unity when we touch something.

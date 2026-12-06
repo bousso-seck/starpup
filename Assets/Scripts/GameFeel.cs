@@ -20,6 +20,8 @@ public class GameFeel : MonoBehaviour
 {
     static GameFeel instance;
 
+    public static float CurrentTimeScale { get { return Time.timeScale; } }
+
     // The camera adds this to its position every frame (see CameraFollow).
     public static Vector3 ShakeOffset { get; private set; }
 
@@ -29,7 +31,7 @@ public class GameFeel : MonoBehaviour
                         PotWarning, PotSmash,
                         EnemyWindup, EnemySwing, EnemyDefeat, EnemyThrow,
                         BossWhistle, BossRush, BossSurge, GateSlam, GateRise,
-                        Flashbang, Ringing }
+                        Flashbang, Ringing, TempoTick }
 
     private const float MasterVolume = 0.7f; // turn all the placeholder sounds up or down here
 
@@ -41,6 +43,8 @@ public class GameFeel : MonoBehaviour
     private float slowScale = 1f;
     private float slowEnd;
     private bool slowActive;
+    private float tempoEffectEnd;
+    private float nextTempoTick;
 
     private AudioSource audioSource;
     private AudioSource heldSource;   // plays a sound that can be stopped early
@@ -48,6 +52,7 @@ public class GameFeel : MonoBehaviour
     private AudioClip[] clips;
     private AudioClip[][] variants; // every sound can have several versions; one is picked at random
     private Sprite dustSprite;
+    private Texture2D tempoVignette;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     static void Create()
@@ -118,6 +123,7 @@ public class GameFeel : MonoBehaviour
         clips[(int)Sound.BikeRide] = MakeClip(0.55f, 150f, 350f, 0.7f, 4f, 0.3f);    // a rising whoosh as it zips past
         clips[(int)Sound.Flashbang] = MakeClip(0.55f, 2600f, 280f, 0.98f, 3.5f, 0.95f); // a harsher, longer blast
         clips[(int)Sound.Ringing] = MakeClip(2.2f, 1700f, 1650f, 0.02f, 0.25f, 0.16f); // a sustained high-pitched ring
+        clips[(int)Sound.TempoTick] = MakeClip(0.055f, 2300f, 1100f, 0.18f, 65f, 0.32f);
 
         // Real sound files in Assets/Resources/Sfx replace the placeholders above.
         // "Roll" is one file; "Roll1", "Roll2", ... are several versions to pick from at random.
@@ -140,6 +146,7 @@ public class GameFeel : MonoBehaviour
         tex.SetPixel(0, 0, Color.white);
         tex.Apply();
         dustSprite = Sprite.Create(tex, new Rect(0f, 0f, 1f, 1f), new Vector2(0.5f, 0.5f), 1f);
+        tempoVignette = MakeTempoVignette();
     }
 
     // Builds a short sound from a sine wave (the pitch slides from start to end) mixed with noise.
@@ -231,6 +238,20 @@ public class GameFeel : MonoBehaviour
         if (!instance.frozen) Time.timeScale = instance.slowScale;
     }
 
+    // Slows the level and adds the tempo power-up's screen tint and ticking.
+    public static void TempoTapper(float scale, float seconds)
+    {
+        if (instance == null) return;
+
+        float end = Time.unscaledTime + seconds;
+        instance.slowScale = Mathf.Clamp(scale, 0.05f, 1f);
+        instance.slowEnd = Mathf.Max(instance.slowEnd, end);
+        instance.slowActive = true;
+        if (!instance.frozen) Time.timeScale = instance.slowScale;
+        instance.tempoEffectEnd = Mathf.Max(instance.tempoEffectEnd, end);
+        instance.nextTempoTick = Time.unscaledTime;
+    }
+
     // Shakes the camera. strength is in world units (0.1 is a small bump), then it fades out.
     public static void Shake(float strength, float seconds)
     {
@@ -302,6 +323,19 @@ public class GameFeel : MonoBehaviour
 
     void Update()
     {
+        if (Time.unscaledTime < tempoEffectEnd)
+        {
+            if (Time.unscaledTime >= nextTempoTick)
+            {
+                Play(Sound.TempoTick);
+                nextTempoTick = Time.unscaledTime + 0.8f;
+            }
+        }
+        else
+        {
+            tempoEffectEnd = 0f;
+        }
+
         // End the slow motion when its time is up. (Only touches the speed while a slow-mo is active.)
         if (slowActive && !frozen && Time.unscaledTime >= slowEnd)
         {
@@ -321,5 +355,39 @@ public class GameFeel : MonoBehaviour
             ShakeOffset = Vector3.zero;
             shakeStrength = 0f;
         }
+    }
+
+    void OnGUI()
+    {
+        if (tempoVignette == null || Time.unscaledTime >= tempoEffectEnd) return;
+
+        float fade = Mathf.Clamp01((tempoEffectEnd - Time.unscaledTime) / 0.4f);
+        GUI.color = new Color(1f, 1f, 1f, fade);
+        GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), tempoVignette);
+        GUI.color = Color.white;
+    }
+
+    static Texture2D MakeTempoVignette()
+    {
+        const int resolution = 128;
+        Texture2D texture = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+        texture.filterMode = FilterMode.Bilinear;
+        Color tint = new Color(0.5f, 0.8f, 1f, 1f);
+
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                float u = (x / (float)(resolution - 1) - 0.5f) * 2f;
+                float v = (y / (float)(resolution - 1) - 0.5f) * 2f;
+                float radius = Mathf.Sqrt(u * u + v * v);
+                float edge = Mathf.Clamp01((radius - 0.45f) / 0.7f);
+                tint.a = edge * edge * (3f - 2f * edge) * 0.32f;
+                texture.SetPixel(x, y, tint);
+            }
+        }
+
+        texture.Apply();
+        return texture;
     }
 }
