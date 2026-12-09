@@ -20,7 +20,7 @@ using UnityEngine;
 // The Enemy Data for the boss should have "Records Grudge" switched ON: how this fight ends carries on to the final boss.
 // (His own boost is locked in when the fight starts, so recording at the end never changes this fight.)
 [RequireComponent(typeof(Enemy))]
-public class GymTeacherBoss : MonoBehaviour
+public class GymTeacherBoss : MonoBehaviour, IBossArenaBoss
 {
     [Header("Mechanic 1: Grudge boost (at full grudge)")]
     public float damageBonus = 1f;      // +100% damage on his swings
@@ -219,6 +219,7 @@ public class GymTeacherBoss : MonoBehaviour
     }
 
     public float HealthFraction { get { return enemy != null ? enemy.HealthFraction : 0f; } }
+    public string BossName { get { return enemy != null && enemy.data != null ? enemy.data.characterName : gameObject.name; } }
 
     // He rears back (flashing) for this long. The arena throws the gate during it.
     public void PlayThrowPose(float duration)

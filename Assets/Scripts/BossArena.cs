@@ -1,9 +1,18 @@
 using System.Collections;
 using UnityEngine;
 
-// The Level 1 boss arena. When the pupcat walks into the arena past the school gates, the gym teacher
-// rears back and THROWS an iron gate over the pupcat's head. It crashes down behind the pupcat and the
-// way back is shut. The camera locks to the arena, the boss music fades in, and the fight begins.
+// Boss scripts implement this contract to participate in the arena intro, health bar and outro.
+public interface IBossArenaBoss
+{
+    bool IsOver { get; }
+    float HealthFraction { get; }
+    string BossName { get; }
+    void PlayThrowPose(float duration);
+    void BeginFight();
+}
+
+// When the pupcat walks into the arena, the boss rears back and THROWS an iron gate over the pupcat's head.
+// It shuts off the way back while the camera locks to the arena and the boss music fades in.
 // When the boss is beaten (or gives up and walks away), the music fades and the gate falls over and the way opens.
 //
 // SETUP
@@ -12,12 +21,12 @@ using UnityEngine;
 //      ground. Select it to see the arena in the Scene view (cyan box, red line = gate, yellow line = where
 //      the pupcat has to walk to start the fight).
 //   3. Set Arena Width so the right edge of the cyan box is on your right wall (Wall Right).
-//   4. Drag the gym teacher into the Boss slot. Put him inside the arena, on the right.
+//   4. Drag a boss that implements IBossArenaBoss into the Boss slot. Put it inside the arena, on the right.
 //   5. Optional: drag a music track into Boss Music, and your own gate picture into Gate Sprite.
 public class BossArena : MonoBehaviour
 {
     [Header("The boss")]
-    public GymTeacherBoss boss;           // drag the gym teacher here
+    public MonoBehaviour boss;            // drag a component implementing IBossArenaBoss here
     public AudioClip bossMusic;           // optional: your track. Empty = Resources/Music/BossTheme, else the placeholder loop.
     public GameObject levelGoal;          // optional: drag the Level Goal here. If empty, finds it in the scene.
 
@@ -36,6 +45,7 @@ public class BossArena : MonoBehaviour
 
     private PupcatController player;
     private CameraFollow cam;
+    private IBossArenaBoss bossContract;
     private bool started;
     private bool fightOn;
 
@@ -56,11 +66,39 @@ public class BossArena : MonoBehaviour
     {
         player = FindFirstObjectByType<PupcatController>();
         cam = FindFirstObjectByType<CameraFollow>();
-        if (boss == null) boss = FindFirstObjectByType<GymTeacherBoss>();
 
-        if (player == null || boss == null)
+        if (boss != null && !(boss is IBossArenaBoss))
         {
-            Debug.LogError("BossArena needs a Pupcat and a GymTeacherBoss in the scene. Drag the boss into the Boss slot.", this);
+            foreach (MonoBehaviour behaviour in boss.GetComponents<MonoBehaviour>())
+            {
+                if (behaviour is IBossArenaBoss)
+                {
+                    boss = behaviour;
+                    break;
+                }
+            }
+        }
+
+        if (boss == null)
+        {
+            MonoBehaviour[] behaviours = FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            foreach (MonoBehaviour behaviour in behaviours)
+            {
+                if (!(behaviour is IBossArenaBoss)) continue;
+                if (boss != null)
+                {
+                    Debug.LogError("BossArena found multiple bosses. Assign the intended boss in the Boss slot.", this);
+                    enabled = false;
+                    return;
+                }
+                boss = behaviour;
+            }
+        }
+        bossContract = boss as IBossArenaBoss;
+
+        if (player == null || bossContract == null)
+        {
+            Debug.LogError("BossArena needs a Pupcat and a boss component implementing IBossArenaBoss. Drag the boss into the Boss slot.", this);
             enabled = false;
             return;
         }
@@ -87,7 +125,7 @@ public class BossArena : MonoBehaviour
             return;
         }
 
-        if (fightOn && boss.IsOver)
+        if (fightOn && (boss == null || bossContract.IsOver))
         {
             fightOn = false;
             StartCoroutine(Outro());
@@ -111,7 +149,7 @@ public class BossArena : MonoBehaviour
 
         // Music in, and the boss rears back.
         Music.Play(PickMusic(), 0.6f);
-        boss.PlayThrowPose(windUpTime);
+        bossContract.PlayThrowPose(windUpTime);
         GameFeel.Play(GameFeel.Sound.BossWhistle);
         yield return new WaitForSeconds(windUpTime);
 
@@ -141,7 +179,7 @@ public class BossArena : MonoBehaviour
 
         yield return new WaitForSeconds(0.5f);
 
-        boss.BeginFight();
+        bossContract.BeginFight();
         fightOn = true;
         Debug.Log("Boss arena: the fight begins.");
     }
@@ -293,26 +331,27 @@ public class BossArena : MonoBehaviour
 
     void OnGUI()
     {
-        if (!fightOn || boss == null) return;
+        if (!fightOn || boss == null || bossContract == null) return;
 
         if (titleStyle == null)
         {
             titleStyle = new GUIStyle(GUI.skin.label);
             titleStyle.alignment = TextAnchor.MiddleCenter;
-            titleStyle.fontSize = 18;
+            titleStyle.fontSize = 26;
             titleStyle.fontStyle = FontStyle.Bold;
-            titleStyle.normal.textColor = Color.white;
+            titleStyle.normal.textColor = Color.black;
         }
 
-        float w = Mathf.Min(Screen.width * 0.6f, 700f);
-        Rect bar = new Rect((Screen.width - w) / 2f, Screen.height - 46f, w, 16f);
+        float w = Mathf.Min(Screen.width * 0.75f, 1000f);
+        const float barHeight = 28f;
+        Rect bar = new Rect((Screen.width - w) / 2f, Screen.height - 56f, w, barHeight);
 
         GUI.color = new Color(0f, 0f, 0f, 0.75f);
-        GUI.DrawTexture(new Rect(bar.x - 3f, bar.y - 3f, bar.width + 6f, bar.height + 6f), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(bar.x - 4f, bar.y - 4f, bar.width + 8f, bar.height + 8f), Texture2D.whiteTexture);
         GUI.color = new Color(0.9f, 0.2f, 0.2f);
-        GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * boss.HealthFraction, bar.height), Texture2D.whiteTexture);
+        GUI.DrawTexture(new Rect(bar.x, bar.y, bar.width * bossContract.HealthFraction, bar.height), Texture2D.whiteTexture);
         GUI.color = Color.white;
-        GUI.Label(new Rect(bar.x, bar.y - 28f, bar.width, 26f), "GYM TEACHER", titleStyle);
+        GUI.Label(new Rect(bar.x, bar.y - 42f, bar.width, 36f), bossContract.BossName, titleStyle);
     }
 
     // ---------- Scene view ----------

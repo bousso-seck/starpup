@@ -2001,7 +2001,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0bd96991372dc1a12998e00b7517b268, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::BossArena
-  boss: {fileID: 1957959990}
+  boss: {fileID: 1957959996}
   bossMusic: {fileID: 0}
   levelGoal: {fileID: 0}
   arenaWidth: 22
@@ -2693,7 +2693,7 @@ GameObject:
   - component: {fileID: 1957959993}
   - component: {fileID: 1957959992}
   - component: {fileID: 1957959991}
-  - component: {fileID: 1957959990}
+  - component: {fileID: 1957959996}
   m_Layer: 0
   m_Name: Principle
   m_TagString: Untagged
@@ -2701,34 +2701,6 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!114 &1957959990
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1957959989}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 21f915a77e95863de9aa9bb63cfdca40, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::GymTeacherBoss
-  damageBonus: 1
-  speedBonus: 0.3
-  windupBonus: 0.25
-  surgeAt: 0.5
-  surgeExtra: 0.25
-  useTotalGrudge: 1
-  totalGrudgeMax: 18
-  testGrudge: 0
-  firstRushDelay: 3
-  rushCooldown: 7
-  whistleTime: 0.9
-  rushSpeed: 14
-  rushDistance: 10
-  rushDamage: 2
-  windedTime: 1.6
-  crashBonusTime: 0.6
 --- !u!114 &1957959991
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2890,6 +2862,46 @@ Transform:
   m_Children: []
   m_Father: {fileID: 44609944}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1957959996
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1957959989}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e753a3326d7aa47d491eb567f554f964, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PrincipleBoss
+  firstAttackDelay: 2
+  attackCooldown: 2.5
+  idleStopDistance: 4
+  enrageHealthThreshold: 0.5
+  enragedCooldownMultiplier: 0.55
+  steamPuffInterval: 0.18
+  steamPuffLifetime: 0.7
+  steamPuffSize: 0.45
+  steamHeadOffset: 0.15
+  stompTelegraphTime: 0.9
+  stompJumpForce: 13
+  stompHorizontalSpeed: 8
+  stompMaxDistance: 7
+  stompDamage: 2
+  shockwaveSpeed: 8
+  shockwaveDistance: 8
+  shockwaveWidth: 1.1
+  shockwaveHeight: 0.55
+  shockwaveDamage: 1
+  tongueTelegraphTime: 0.65
+  tongueRange: 8
+  tongueExtendSpeed: 20
+  tonguePullSpeed: 8
+  tonguePullTime: 0.9
+  meleeTelegraphTime: 0.45
+  meleeRange: 2.2
+  meleeHeight: 1.8
+  meleeDamage: 2
 --- !u!1 &2014790477
 GameObject:
   m_ObjectHideFlags: 0
