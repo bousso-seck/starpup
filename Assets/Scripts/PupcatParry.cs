@@ -10,7 +10,7 @@ public class PupcatParry : MonoBehaviour
     public float parryWindow = 0.3f; // how long the guard stays up (seconds)
     public float cooldown = 0.6f;    // wait before you can parry again, hit or miss
 
-    public bool IsParrying { get { return Time.time < parryEndTime; } }
+    public bool IsParrying { get { return Time.unscaledTime < parryEndTime; } }
 
     private PupcatController controller;
     private PupcatHealth health;
@@ -34,12 +34,12 @@ public class PupcatParry : MonoBehaviour
             return;
         }
 
-        if (GameInput.ParryPressed && Time.time >= nextParryTime)
+        if (GameInput.ParryPressed && Time.unscaledTime >= nextParryTime)
         {
             // Parrying cancels a roll: you can roll in, then catch the next swing.
             if (controller.IsDodging) controller.CancelDodge();
-            parryEndTime = Time.time + parryWindow;
-            nextParryTime = Time.time + cooldown;
+            parryEndTime = Time.unscaledTime + parryWindow;
+            nextParryTime = Time.unscaledTime + cooldown;
             GameFeel.Play(GameFeel.Sound.Guard);
         }
 
@@ -51,7 +51,7 @@ public class PupcatParry : MonoBehaviour
     public void CancelGuard()
     {
         parryEndTime = 0f;
-        nextParryTime = Time.time + 0.1f;
+        nextParryTime = Time.unscaledTime + 0.1f;
     }
 
     SpriteRenderer MakeShield()

@@ -83,7 +83,7 @@ public class PupcatAttack : MonoBehaviour
 
     void Update()
     {
-        if (slash.enabled && Time.time >= slashHideTime) slash.enabled = false;
+        if (slash.enabled && Time.unscaledTime >= slashHideTime) slash.enabled = false;
 
         // Getting hit, or raising the guard, cancels a charge.
         if (holding && (controller.IsKnockedBack || (parry != null && parry.IsParrying)))
@@ -96,14 +96,14 @@ public class PupcatAttack : MonoBehaviour
         if (GameInput.AttackPressed)
         {
             holding = true;
-            holdStart = Time.time;
+            holdStart = Time.unscaledTime;
             chargeReady = false;
             chargeSoundPlayed = false;
         }
 
         if (holding)
         {
-            float held = Time.time - holdStart;
+            float held = Time.unscaledTime - holdStart;
             ShowCharge(held);
 
             // The strike happens when the button is let go: a quick tap is a normal strike,
@@ -120,11 +120,11 @@ public class PupcatAttack : MonoBehaviour
         // A click that came a hair early waits here and fires the moment recovery ends.
         if (queued)
         {
-            if (Time.time > queuedUntil)
+            if (Time.unscaledTime > queuedUntil)
             {
                 queued = false;
             }
-            else if (Time.time >= nextAttackTime)
+            else if (Time.unscaledTime >= nextAttackTime)
             {
                 queued = false;
                 Resolve(queuedHeld);
@@ -134,15 +134,15 @@ public class PupcatAttack : MonoBehaviour
 
     void Request(float held)
     {
-        if (Time.time >= nextAttackTime)
+        if (Time.unscaledTime >= nextAttackTime)
         {
             Resolve(held);
         }
-        else if (nextAttackTime - Time.time <= bufferTime)
+        else if (nextAttackTime - Time.unscaledTime <= bufferTime)
         {
             queued = true;
             queuedHeld = held;
-            queuedUntil = Time.time + bufferTime;
+            queuedUntil = Time.unscaledTime + bufferTime;
         }
     }
 
@@ -158,7 +158,7 @@ public class PupcatAttack : MonoBehaviour
 
     void ComboStrike()
     {
-        if (Time.time > comboExpire) comboIndex = 0; // too slow: the combo starts over
+        if (Time.unscaledTime > comboExpire) comboIndex = 0; // too slow: the combo starts over
 
         int last = Mathf.Max(0, comboMultipliers.Length - 1);
         int i = Mathf.Clamp(comboIndex, 0, last);
@@ -214,7 +214,7 @@ public class PupcatAttack : MonoBehaviour
     void Strike(float multiplier, float strikeReach, float height, float yOffset,
                 float recovery, float power, GameFeel.Sound missSound, GameFeel.Sound hitSound, Color flash)
     {
-        nextAttackTime = Time.time + recovery;
+        nextAttackTime = Time.unscaledTime + recovery;
 
         float forward = 0.5f + strikeReach / 2f;
         Vector2 center = (Vector2)transform.position + new Vector2(controller.FacingDirection * forward, yOffset);
@@ -268,7 +268,7 @@ public class PupcatAttack : MonoBehaviour
                 chargeReady = true;
                 GameFeel.Play(GameFeel.Sound.Guard);
             }
-            alpha = 0.55f + Mathf.Sin(Time.time * 30f) * 0.15f;
+            alpha = 0.55f + Mathf.Sin(Time.unscaledTime * 30f) * 0.15f;
         }
 
         Color c = glow.color;
@@ -285,7 +285,7 @@ public class PupcatAttack : MonoBehaviour
                                                  size.y / Mathf.Max(0.01f, Mathf.Abs(s.y)), 1f);
         slash.color = color;
         slash.enabled = true;
-        slashHideTime = Time.time + 0.08f;
+        slashHideTime = Time.unscaledTime + 0.08f;
     }
 
     SpriteRenderer MakeBox(string boxName, int order, Color color)

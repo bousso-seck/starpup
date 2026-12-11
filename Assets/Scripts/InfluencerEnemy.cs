@@ -14,7 +14,7 @@ public class InfluencerEnemy : MonoBehaviour
     public float attackHeight = 1f;
     public float windUpTime = 0.8f;
     public float recoverTime = 1.4f;
-    public int damage = 1;
+    public int damage = 0;
     public float blindDuration = 2f;
 
     private enum Phase { Waiting, WindUp, Recover, Done }
