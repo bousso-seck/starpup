@@ -16,6 +16,7 @@ public class PauseMenuManager : MonoBehaviour
     public static PauseMenuManager Instance { get; private set; }
     [HideInInspector] public string pauseScene = "ExitMenu"; // Legacy Inspector reference; not loaded.
     public string levelSelectScene = "LevelSelect";
+    public string mainMenuScene = "MainMenu";
     [Range(0f, 1f)] public float menuSoundVolume = 0.55f;
     public bool IsPaused => phase != Phase.Running;
 
@@ -58,7 +59,7 @@ public class PauseMenuManager : MonoBehaviour
         public Graphic number, title, subtitle, arrow;
         public Vector2 home;
     }
-    private readonly MenuItem[] items = new MenuItem[3];
+    private readonly MenuItem[] items = new MenuItem[4];
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetSession()
@@ -327,7 +328,8 @@ public class PauseMenuManager : MonoBehaviour
 
     public void ResumeGame() { if (phase == Phase.Open) Confirm(0); }
     public void GoToLevelSelect() { if (phase == Phase.Open) Confirm(1); }
-    public void ExitGame() { if (phase == Phase.Open) Confirm(2); }
+    public void GoToMainMenu() { if (phase == Phase.Open) Confirm(2); }
+    public void ExitGame() { if (phase == Phase.Open) Confirm(3); }
 
     void Confirm(int action)
     {
@@ -345,18 +347,19 @@ public class PauseMenuManager : MonoBehaviour
         {
             phase = Phase.Closing;
         }
-        else if (pendingAction == 1)
+        else if (pendingAction == 1 || pendingAction == 2)
         {
-            if (!Application.CanStreamedLevelBeLoaded(levelSelectScene))
+            string destination = pendingAction == 1 ? levelSelectScene : mainMenuScene;
+            if (!Application.CanStreamedLevelBeLoaded(destination))
             {
-                Debug.LogError("Add " + levelSelectScene + " to the active Build Profiles scene list.", this);
+                Debug.LogError("Add " + destination + " to the active Build Profiles scene list.", this);
                 phase = Phase.Open;
                 return;
             }
 
             phase = Phase.Leaving;
             AsyncOperation load = null;
-            try { load = SceneManager.LoadSceneAsync(levelSelectScene, LoadSceneMode.Single); }
+            try { load = SceneManager.LoadSceneAsync(destination, LoadSceneMode.Single); }
             catch (Exception e) { Debug.LogException(e, this); }
             if (load == null) phase = Phase.Open;
         }
@@ -483,12 +486,13 @@ public class PauseMenuManager : MonoBehaviour
         Label(design, "Signal caption", 154, 811, 470, 37,
             "HOLD THE BEAT!", 22, FontStyle.Bold, red);
 
-        // Three arcade choices with raised pixel bevels and big black lettering.
+        // Four arcade choices with raised pixel bevels and big black lettering.
         PixelPanel(design, 930, 196, 895, 683, panel, ink);
         Label(design, "Menu heading", 986, 214, 755, 47, "SELECT AN OPTION", 27, FontStyle.Bold, pale);
         items[0] = MakeItem("01", "RESUME", "BACK TO THE STREETS", 985, 270);
-        items[1] = MakeItem("02", "LEVEL SELECT", "CHOOSE ANOTHER ROUTE", 985, 454);
-        items[2] = MakeItem("03", "EXIT GAME", "LEAVE STARPUP", 985, 638);
+        items[1] = MakeItem("02", "LEVEL SELECT", "CHOOSE ANOTHER ROUTE", 985, 416);
+        items[2] = MakeItem("03", "MAIN MENU", "RETURN TO TITLE SCREEN", 985, 562);
+        items[3] = MakeItem("04", "EXIT GAME", "LEAVE STARPUP", 985, 708);
 
         RectImage(design, "Footer shadow", 96, 928, 1740, 105, new Color32(9, 13, 22, 190));
         RectImage(design, "Footer", 85, 916, 1740, 105, ink);
@@ -514,19 +518,19 @@ public class PauseMenuManager : MonoBehaviour
         RectTransform r = NewRect(design, title + " button");
         r.anchorMin = r.anchorMax = new Vector2(0f, 1f);
         r.pivot = new Vector2(0.5f, 0.5f);
-        r.sizeDelta = new Vector2(760, 148);
-        r.anchoredPosition = new Vector2(x + 380, -y - 74);
+        r.sizeDelta = new Vector2(760, 124);
+        r.anchoredPosition = new Vector2(x + 380, -y - 62);
 
-        RectImage(r, "Pixel drop shadow", 10, 13, 760, 148, new Color32(4, 8, 18, 210));
-        Image border = RectImage(r, "Thick border", 0, 0, 760, 148, ink);
-        Image body = RectImage(r, "Face", 6, 6, 748, 136, pale);
+        RectImage(r, "Pixel drop shadow", 10, 13, 760, 124, new Color32(4, 8, 18, 210));
+        Image border = RectImage(r, "Thick border", 0, 0, 760, 124, ink);
+        Image body = RectImage(r, "Face", 6, 6, 748, 112, pale);
         RectImage(r, "Top bevel", 12, 12, 736, 6, new Color32(255, 255, 255, 175));
-        RectImage(r, "Bottom bevel", 12, 130, 736, 6, new Color32(26, 27, 35, 80));
-        Image accent = RectImage(r, "Index badge", 14, 15, 108, 118, blue);
-        Graphic n = Label(r, "Index", 27, 37, 83, 72, number, 38, FontStyle.Bold, pale, TextAnchor.MiddleCenter);
-        Graphic t = Label(r, "Button title", 148, 23, 520, 61, title, 42, FontStyle.Bold, ink);
-        Graphic subLabel = Label(r, "Button description", 150, 85, 520, 36, sub, 22, FontStyle.Normal, ink);
-        Graphic arrow = Label(r, "Arrow", 680, 47, 56, 56, ">", 40, FontStyle.Bold, red, TextAnchor.MiddleCenter);
+        RectImage(r, "Bottom bevel", 12, 106, 736, 6, new Color32(26, 27, 35, 80));
+        Image accent = RectImage(r, "Index badge", 14, 15, 108, 94, blue);
+        Graphic n = Label(r, "Index", 27, 26, 83, 72, number, 38, FontStyle.Bold, pale, TextAnchor.MiddleCenter);
+        Graphic t = Label(r, "Button title", 148, 12, 520, 56, title, 42, FontStyle.Bold, ink);
+        Graphic subLabel = Label(r, "Button description", 150, 69, 520, 34, sub, 22, FontStyle.Normal, ink);
+        Graphic arrow = Label(r, "Arrow", 680, 34, 56, 56, ">", 40, FontStyle.Bold, red, TextAnchor.MiddleCenter);
         return new MenuItem { root = r, body = body, accent = accent, border = border,
             number = n, title = t, subtitle = subLabel, arrow = arrow, home = r.anchoredPosition };
     }
