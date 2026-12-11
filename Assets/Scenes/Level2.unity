@@ -315,7 +315,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GuitarCombatTrigger
   player: {fileID: 1167848616}
   interactionDistance: 3
-  minigameScene: GuitarMinigame
+  minigamePrefab: {fileID: 5634437346653463495, guid: 13d4175ae0bb84f31b6e50af0dae6d25, type: 3}
 --- !u!1 &44609943
 GameObject:
   m_ObjectHideFlags: 0
